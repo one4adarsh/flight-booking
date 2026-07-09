@@ -61,9 +61,9 @@
 
 ## 8. OpenAPI documentation
 
-- [ ] 8.1 Wire up OpenAPI so `POST /flights` and `POST /bookings` appear in the generated document
-- [ ] 8.2 Annotate endpoints and DTOs so request bodies and possible response status codes are documented
-- [ ] 8.3 Integration test: the OpenAPI document endpoint responds and describes `POST /flights` and `POST /bookings`
+- [x] 8.1 Wire up OpenAPI so `POST /flights` and `POST /bookings` appear in the generated document
+- [x] 8.2 Annotate endpoints and DTOs so request bodies and possible response status codes are documented
+- [x] 8.3 Integration test: the OpenAPI document endpoint responds and describes `POST /flights` and `POST /bookings`
 
 ## 9. End-to-end integration
 
