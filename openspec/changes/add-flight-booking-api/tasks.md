@@ -24,11 +24,15 @@
 
 ## 4. Service layer
 
-- [ ] 4.1 Implement flight registration: normalize `flightNumber`, reject duplicates, store with `availableSeats = capacity`
-- [ ] 4.2 Add a per-flight `ConcurrentHashMap<String, ReentrantLock>` and a configurable lock-acquisition timeout constant
-- [ ] 4.3 Implement booking: look up flight (404 if missing), acquire the per-flight lock via `tryLock(timeout)`
-- [ ] 4.4 Inside the critical section: reject when `availableSeats == 0` (sold out), otherwise decrement and record the booking
-- [ ] 4.5 Reject with busy (429) when the lock is not acquired within the timeout; always release the lock in a `finally` block
+- [x] 4.1 Implement flight registration: normalize `flightNumber`, reject duplicates, store with `availableSeats = capacity`
+- [x] 4.2 Add a per-flight `ConcurrentHashMap<String, ReentrantLock>` and a configurable lock-acquisition timeout constant
+- [x] 4.3 Implement booking: look up flight (404 if missing), acquire the per-flight lock via `tryLock(timeout)`
+- [x] 4.4 Inside the critical section: reject when `availableSeats == 0` (sold out), otherwise decrement and record the booking
+- [x] 4.5 Reject with busy (429) when the lock is not acquired within the timeout; always release the lock in a `finally` block
+- [x] 4.6 Unit-test `registerFlight`: success sets `availableSeats == capacity`; case-insensitive duplicate throws `FlightAlreadyExistsException`
+- [x] 4.7 Unit-test `book`: happy path decrements and records a booking; unknown flight throws `FlightNotFoundException`; no seats throws `FlightSoldOutException`
+- [x] 4.8 Concurrency test: fire more concurrent bookings than capacity and assert exactly `capacity` succeed and `availableSeats == 0`
+- [x] 4.9 Best-effort 429 test: hold the per-flight lock and assert a concurrent booking throws `FlightBusyException`
 
 ## 5. Web layer
 
