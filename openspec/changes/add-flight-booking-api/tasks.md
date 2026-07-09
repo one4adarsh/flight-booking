@@ -13,10 +13,10 @@
 
 ## 3. Domain exceptions
 
-- [ ] 3.1 Add `FlightAlreadyExistsException` (maps to 409 `FLIGHT_EXISTS`)
-- [ ] 3.2 Add `FlightNotFoundException` (maps to 404 `FLIGHT_NOT_FOUND`)
-- [ ] 3.3 Add `FlightSoldOutException` (maps to 409 `SOLD_OUT`)
-- [ ] 3.4 Add `FlightBusyException` (maps to 429 `FLIGHT_BUSY`)
+- [x] 3.1 Add `FlightAlreadyExistsException` (maps to 409 `FLIGHT_EXISTS`)
+- [x] 3.2 Add `FlightNotFoundException` (maps to 404 `FLIGHT_NOT_FOUND`)
+- [x] 3.3 Add `FlightSoldOutException` (maps to 409 `SOLD_OUT`)
+- [x] 3.4 Add `FlightBusyException` (maps to 429 `FLIGHT_BUSY`)
 
 ## 4. Service layer
 
