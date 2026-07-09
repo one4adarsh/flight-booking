@@ -29,9 +29,9 @@
 
 ## 4. Exception handler logging
 
-- [ ] 4.1 Add logging of `VALIDATION_FAILED` (with failing field names) in `GlobalExceptionHandler.handleValidation`
-- [ ] 4.2 Add a catch-all `@ExceptionHandler(Exception.class)` that logs `UNHANDLED_EXCEPTION` (with exception details) before returning a generic 500 Problem Details response
-- [ ] 4.3 Add/extend `GlobalExceptionHandlerTest` to assert both new logging behaviors
+- [x] 4.1 Add logging of `VALIDATION_FAILED` (with failing field names) in `GlobalExceptionHandler.handleValidation`
+- [x] 4.2 Add a catch-all `@ExceptionHandler(Exception.class)` that logs `UNHANDLED_EXCEPTION` (with exception details) before returning a generic 500 Problem Details response
+- [x] 4.3 Add/extend `GlobalExceptionHandlerTest` to assert both new logging behaviors
 
 ## 5. Reservation latency simulation
 
