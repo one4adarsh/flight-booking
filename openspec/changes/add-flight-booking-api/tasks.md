@@ -36,14 +36,14 @@
 
 ## 5. Web layer
 
-- [ ] 5.1 Create `FlightRegistrationRequest` DTO with `@NotBlank flightNumber` and `@NotNull @Positive capacity`
-- [ ] 5.2 Create `BookingRequest` DTO with `@NotBlank flightNumber` and `@NotBlank passengerName`
-- [ ] 5.3 Create the booking response DTO (`bookingId`, `flightNumber`, `passengerName`)
-- [ ] 5.4 Implement `POST /flights` controller returning `201 Created` on success
-- [ ] 5.5 Implement `POST /bookings` controller returning `201 Created` on success
-- [ ] 5.6 Apply `@Valid` to request bodies so format violations produce validation errors
-- [ ] 5.7 Web-slice test (`@WebMvcTest`) for `POST /flights`: `201` on success; blank `flightNumber` or non-positive `capacity` → `400`
-- [ ] 5.8 Web-slice test (`@WebMvcTest`) for `POST /bookings`: `201` on success; blank fields → `400`; mocked service exceptions surface the correct status
+- [x] 5.1 Create `FlightRegistrationRequest` DTO with `@NotBlank flightNumber` and `@NotNull @Positive capacity`
+- [x] 5.2 Create `BookingRequest` DTO with `@NotBlank flightNumber` and `@NotBlank passengerName`
+- [x] 5.3 Create the booking response DTO (`bookingId`, `flightNumber`, `passengerName`)
+- [x] 5.4 Implement `POST /flights` controller returning `201 Created` on success
+- [x] 5.5 Implement `POST /bookings` controller returning `201 Created` on success
+- [x] 5.6 Apply `@Valid` to request bodies so format violations produce validation errors
+- [x] 5.7 Web-slice test (`@WebMvcTest`) for `POST /flights`: `201` on success; blank `flightNumber` or non-positive `capacity` → `400`
+- [x] 5.8 Web-slice test (`@WebMvcTest`) for `POST /bookings`: `201` on success; blank fields → `400`; mocked service exceptions surface the correct status
 
 ## 6. Error handling
 
