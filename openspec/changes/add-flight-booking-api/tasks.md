@@ -54,10 +54,10 @@
 
 ## 7. Structured logging
 
-- [ ] 7.1 Add a request filter that sets a `correlationId` (and clears it afterward) in the MDC
-- [ ] 7.2 Log booking attempt, success, and each rejection reason using SLF4J structured arguments including `flightNumber`
-- [ ] 7.3 Test the correlation-id filter: `correlationId` is present in the MDC during a request and cleared afterward
-- [ ] 7.4 Test that a booking attempt, success, and rejection each emit a log event (e.g. via a list appender or `OutputCaptureExtension`)
+- [x] 7.1 Add a request filter that sets a `correlationId` (and clears it afterward) in the MDC
+- [x] 7.2 Log booking attempt, success, and each rejection reason using SLF4J structured arguments including `flightNumber`
+- [x] 7.3 Test the correlation-id filter: `correlationId` is present in the MDC during a request and cleared afterward
+- [x] 7.4 Test that a booking attempt, success, and rejection each emit a log event (e.g. via a list appender or `OutputCaptureExtension`)
 
 ## 8. OpenAPI documentation
 

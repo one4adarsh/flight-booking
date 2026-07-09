@@ -13,6 +13,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +30,9 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class FlightBookingService {
+
+    private static final Logger log = LoggerFactory.getLogger(FlightBookingService.class);
+    private static final String FLIGHT_NUMBER = "flightNumber";
 
     private final FlightRepository flightRepository;
     private final BookingRepository bookingRepository;
@@ -49,11 +55,18 @@ public class FlightBookingService {
      */
     public Flight registerFlight(String flightNumber, int capacity) {
         String normalized = FlightNumbers.normalize(flightNumber);
-        Flight flight = new Flight(normalized, capacity);
-        if (!flightRepository.saveIfAbsent(flight)) {
-            throw new FlightAlreadyExistsException(normalized);
+        MDC.put(FLIGHT_NUMBER, normalized);
+        try {
+            Flight flight = new Flight(normalized, capacity);
+            if (!flightRepository.saveIfAbsent(flight)) {
+                log.warn("Flight registration rejected: flight {} already exists", normalized);
+                throw new FlightAlreadyExistsException(normalized);
+            }
+            log.info("Flight {} registered with capacity {}", normalized, capacity);
+            return flight;
+        } finally {
+            MDC.remove(FLIGHT_NUMBER);
         }
-        return flight;
     }
 
     /**
@@ -65,29 +78,49 @@ public class FlightBookingService {
      */
     public Booking book(String flightNumber, String passengerName) {
         String normalized = FlightNumbers.normalize(flightNumber);
-        Flight flight = flightRepository.findByFlightNumber(normalized)
-                .orElseThrow(() -> new FlightNotFoundException(normalized));
-
-        ReentrantLock lock = flightLocks.computeIfAbsent(normalized, key -> new ReentrantLock());
-        boolean acquired = false;
+        MDC.put(FLIGHT_NUMBER, normalized);
         try {
-            acquired = lock.tryLock(lockTimeoutMillis, TimeUnit.MILLISECONDS);
-            if (!acquired) {
+            log.info("Booking attempt received for flight {}", normalized);
+            Flight flight = flightRepository.findByFlightNumber(normalized)
+                    .orElseThrow(() -> {
+                        log.warn("Booking rejected: flight {} is not registered", normalized);
+                        return new FlightNotFoundException(normalized);
+                    });
+
+            ReentrantLock lock = flightLocks.computeIfAbsent(normalized, key -> new ReentrantLock());
+            boolean acquired = false;
+            try {
+                acquired = lock.tryLock(lockTimeoutMillis, TimeUnit.MILLISECONDS);
+                if (!acquired) {
+                    log.warn(
+                            "Booking rejected: flight {} is busy (lock not acquired within {} ms)",
+                            normalized,
+                            lockTimeoutMillis);
+                    throw new FlightBusyException(normalized);
+                }
+                if (!flight.reserveOneSeat()) {
+                    log.warn("Booking rejected: flight {} is sold out", normalized);
+                    throw new FlightSoldOutException(normalized);
+                }
+                Booking booking = Booking.create(normalized, passengerName);
+                bookingRepository.save(booking);
+                log.info(
+                        "Booking {} confirmed for flight {}, {} seats remaining",
+                        booking.bookingId(),
+                        normalized,
+                        flight.getAvailableSeats());
+                return booking;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                log.warn("Booking rejected: interrupted while acquiring lock for flight {}", normalized);
                 throw new FlightBusyException(normalized);
+            } finally {
+                if (acquired) {
+                    lock.unlock();
+                }
             }
-            if (!flight.reserveOneSeat()) {
-                throw new FlightSoldOutException(normalized);
-            }
-            Booking booking = Booking.create(normalized, passengerName);
-            bookingRepository.save(booking);
-            return booking;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new FlightBusyException(normalized);
         } finally {
-            if (acquired) {
-                lock.unlock();
-            }
+            MDC.remove(FLIGHT_NUMBER);
         }
     }
 }
