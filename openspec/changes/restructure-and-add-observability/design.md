@@ -48,7 +48,7 @@ With delay now uniformly distributed across [500,1000]ms, `booking.lock-timeout-
 - A new small-scale test (2-5 concurrent attempts on one flight) constructs the service with the real randomized simulator and asserts that at least one attempt genuinely receives `FlightBusyException` under real timing, replacing the reflection-based lock pre-seeding approach as the primary proof of the bounded-contention behavior (the reflection-based test may be kept or removed — see tasks).
 
 ### 8. Demonstration script over a load-testing framework
-A small shell script (curl + xargs/parallel) fires N concurrent `POST /bookings` at a single registered flight over real HTTP and tallies 201/409/429 outcomes. Chosen over a load-testing tool (k6/Gatling/JMeter) because it requires no new tooling dependency and is immediately runnable by anyone with `curl`, matching the project's minimal-dependency ethos.
+A small shell script (curl + xargs/parallel) fires N concurrent `POST /bookings` at a single registered flight over real HTTP and tallies 201/409/429 outcomes. Chosen over a load-testing tool (k6/Gatling/JMeter) because it requires no new tooling dependency and is immediately runnable by anyone with `curl`, matching the project's minimal-dependency ethos. Its correctness assertion is "never overbooked" (booked count never exceeds capacity) plus full outcome accounting, not "booked count equals capacity": under a full-parallelism single-shot burst with a bounded lock-acquire timeout, some attempts can legitimately be rejected as busy (429) before the flight is genuinely sold out, so seats can go unbooked without any bug being present.
 
 ## Risks / Trade-offs
 

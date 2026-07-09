@@ -305,7 +305,49 @@ curl -s -X POST http://localhost:8080/bookings \
 
 ---
 
-## 🔭 What Could Be Improved With More Time
+## 🥊 Demonstrating Bounded Concurrency
+
+Every booking attempt incurs a real, randomized reservation-processing delay
+(`booking.reservation-delay-min-ms`/`booking.reservation-delay-max-ms`), and the per-flight
+lock has a bounded acquire timeout (`booking.lock-timeout-ms`). Together these make the
+busy-vs-success behavior genuinely observable under real concurrent load, not just theoretical.
+
+`scripts/concurrency-demo.sh` registers a small-capacity flight and fires many concurrent
+`POST /bookings` requests at it over real HTTP, tallying the `201`/`409`/`429` outcomes.
+
+**Prerequisite:** the app must already be running (`./mvnw spring-boot:run`).
+
+```bash
+# capacity=5, attempts=20 (defaults)
+./scripts/concurrency-demo.sh
+
+# custom capacity/attempts
+./scripts/concurrency-demo.sh 5 30
+
+# lower parallelism to see a mix that includes genuine sold-out (409) outcomes too
+PARALLELISM=4 ./scripts/concurrency-demo.sh 5 20
+```
+
+Example output:
+
+```
+==> Results for flight DEMO1783611961 (capacity 5, 20 attempts):
+    201 Created (booked):    5
+    409 Conflict (sold out): 2
+    429 Too Many (busy):     13
+
+PASS: no overbooking (5 <= 5) and all 20 attempts accounted for.
+```
+
+The script exits non-zero if the flight is ever overbooked or any attempt's outcome goes
+unaccounted for — so it doubles as an executable correctness check, not just a manual demo. Note
+that it does **not** assert `booked == capacity`: under a full-parallelism burst, some attempts
+can legitimately be rejected as busy (`429`) before the flight is genuinely sold out, so seats can
+go unbooked in a single-shot run without indicating any bug.
+
+---
+
+
 
 The 60-minute scope deliberately favored correctness of the core invariant over breadth. With more time:
 
