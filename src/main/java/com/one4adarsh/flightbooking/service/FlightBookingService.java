@@ -37,15 +37,18 @@ public class FlightBookingService {
 
     private final FlightRepository flightRepository;
     private final BookingRepository bookingRepository;
+    private final BookingLatencySimulator bookingLatencySimulator;
     private final ConcurrentMap<String, ReentrantLock> flightLocks = new ConcurrentHashMap<>();
     private final long lockTimeoutMillis;
 
     public FlightBookingService(
             FlightRepository flightRepository,
             BookingRepository bookingRepository,
-            @Value("${booking.lock-timeout-ms:200}") long lockTimeoutMillis) {
+            BookingLatencySimulator bookingLatencySimulator,
+            @Value("${booking.lock-timeout-ms:750}") long lockTimeoutMillis) {
         this.flightRepository = flightRepository;
         this.bookingRepository = bookingRepository;
+        this.bookingLatencySimulator = bookingLatencySimulator;
         this.lockTimeoutMillis = lockTimeoutMillis;
     }
 
@@ -109,6 +112,7 @@ public class FlightBookingService {
                                     lockTimeoutMillis);
                     throw new FlightBusyException(normalized);
                 }
+                bookingLatencySimulator.simulate(normalized);
                 if (!flight.reserveOneSeat()) {
                     log.atWarn()
                             .addKeyValue("event", LogEvent.BOOKING_REJECTED)

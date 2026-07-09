@@ -35,15 +35,15 @@
 
 ## 5. Reservation latency simulation
 
-- [ ] 5.1 Create `BookingLatencySimulator` interface with a `simulate()` method
-- [ ] 5.2 Implement a no-op `BookingLatencySimulator` (does nothing)
-- [ ] 5.3 Implement the production `BookingLatencySimulator` bean: sleeps a random duration uniformly distributed between `booking.reservation-delay-min-ms` and `booking.reservation-delay-max-ms`, then logs `RESERVATION_DELAY_SIMULATED` with the sampled delay and flight number
-- [ ] 5.4 Add `booking.reservation-delay-min-ms=500` and `booking.reservation-delay-max-ms=1000` to `application.properties`
-- [ ] 5.5 Change `booking.lock-timeout-ms` default from `200` to `750` in `application.properties`
-- [ ] 5.6 Inject `BookingLatencySimulator` into `FlightBookingService`; call `simulate()` immediately after acquiring the per-flight lock, before `reserveOneSeat()`, only within `book()` (not `registerFlight()`)
-- [ ] 5.7 Wire the production bean as the default Spring-managed `BookingLatencySimulator`
-- [ ] 5.8 Add a unit test for the production `BookingLatencySimulator` asserting sampled delays always fall within `[reservation-delay-min-ms, reservation-delay-max-ms]` and that `RESERVATION_DELAY_SIMULATED` is logged
-- [ ] 5.9 Add a test confirming `registerFlight()` does not invoke the latency simulator (e.g. via a mock/spy asserting zero interactions)
+- [x] 5.1 Create `BookingLatencySimulator` interface with a `simulate()` method
+- [x] 5.2 Implement a no-op `BookingLatencySimulator` (does nothing)
+- [x] 5.3 Implement the production `BookingLatencySimulator` bean: sleeps a random duration uniformly distributed between `booking.reservation-delay-min-ms` and `booking.reservation-delay-max-ms`, then logs `RESERVATION_DELAY_SIMULATED` with the sampled delay and flight number
+- [x] 5.4 Add `booking.reservation-delay-min-ms=500` and `booking.reservation-delay-max-ms=1000` to `application.properties`
+- [x] 5.5 Change `booking.lock-timeout-ms` default from `200` to `750` in `application.properties`
+- [x] 5.6 Inject `BookingLatencySimulator` into `FlightBookingService`; call `simulate()` immediately after acquiring the per-flight lock, before `reserveOneSeat()`, only within `book()` (not `registerFlight()`)
+- [x] 5.7 Wire the production bean as the default Spring-managed `BookingLatencySimulator`
+- [x] 5.8 Add a unit test for the production `BookingLatencySimulator` asserting sampled delays always fall within `[reservation-delay-min-ms, reservation-delay-max-ms]` and that `RESERVATION_DELAY_SIMULATED` is logged
+- [x] 5.9 Add a test confirming `registerFlight()` does not invoke the latency simulator (e.g. via a mock/spy asserting zero interactions)
 
 ## 6. Concurrency test updates
 

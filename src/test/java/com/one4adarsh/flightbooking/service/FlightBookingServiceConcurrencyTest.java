@@ -30,7 +30,8 @@ class FlightBookingServiceConcurrencyTest {
         BookingRepository bookingRepository = new BookingRepository();
         // Generous timeout so contention resolves to sold-out, isolating the overbooking invariant.
         FlightBookingService service =
-                new FlightBookingService(flightRepository, bookingRepository, 5000);
+                new FlightBookingService(
+                        flightRepository, bookingRepository, new NoOpBookingLatencySimulator(), 5000);
         service.registerFlight("AA100", capacity);
 
         ExecutorService pool = Executors.newFixedThreadPool(32);
@@ -72,7 +73,8 @@ class FlightBookingServiceConcurrencyTest {
         FlightRepository flightRepository = new FlightRepository();
         BookingRepository bookingRepository = new BookingRepository();
         FlightBookingService service =
-                new FlightBookingService(flightRepository, bookingRepository, 50);
+                new FlightBookingService(
+                        flightRepository, bookingRepository, new NoOpBookingLatencySimulator(), 50);
         service.registerFlight("AA100", 5);
 
         // Pre-seed the per-flight lock so we can hold it from another thread; book() will reuse it.

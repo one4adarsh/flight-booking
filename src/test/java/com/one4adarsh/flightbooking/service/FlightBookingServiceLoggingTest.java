@@ -26,7 +26,8 @@ class FlightBookingServiceLoggingTest {
 
     @BeforeEach
     void setUp() {
-        service = new FlightBookingService(new FlightRepository(), new BookingRepository(), 200);
+        service = new FlightBookingService(
+                new FlightRepository(), new BookingRepository(), new NoOpBookingLatencySimulator(), 200);
         serviceLogger = (Logger) LoggerFactory.getLogger(FlightBookingService.class);
         appender = new ListAppender<>();
         appender.start();

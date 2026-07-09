@@ -2,6 +2,8 @@ package com.one4adarsh.flightbooking.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.mock;
 
 import com.one4adarsh.flightbooking.domain.Booking;
 import com.one4adarsh.flightbooking.domain.Flight;
@@ -17,13 +19,16 @@ class FlightBookingServiceTest {
 
     private FlightRepository flightRepository;
     private BookingRepository bookingRepository;
+    private BookingLatencySimulator bookingLatencySimulator;
     private FlightBookingService service;
 
     @BeforeEach
     void setUp() {
         flightRepository = new FlightRepository();
         bookingRepository = new BookingRepository();
-        service = new FlightBookingService(flightRepository, bookingRepository, 200);
+        bookingLatencySimulator = mock(BookingLatencySimulator.class);
+        service = new FlightBookingService(
+                flightRepository, bookingRepository, bookingLatencySimulator, 200);
     }
 
     @Test
@@ -71,5 +76,21 @@ class FlightBookingServiceTest {
         assertThatExceptionOfType(FlightSoldOutException.class)
                 .isThrownBy(() -> service.book("AA100", "Grace"));
         assertThat(bookingRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void registerFlightNeverInvokesTheLatencySimulator() {
+        service.registerFlight("AA100", 5);
+
+        then(bookingLatencySimulator).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void bookInvokesTheLatencySimulatorAfterAcquiringTheLock() {
+        service.registerFlight("AA100", 2);
+
+        service.book("AA100", "Ada");
+
+        then(bookingLatencySimulator).should().simulate("AA100");
     }
 }
