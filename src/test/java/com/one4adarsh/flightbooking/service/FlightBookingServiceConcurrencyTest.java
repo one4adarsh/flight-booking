@@ -110,4 +110,48 @@ class FlightBookingServiceConcurrencyTest {
             holder.join(2000);
         }
     }
+
+    @Test
+    void atLeastOneConcurrentBookingIsRejectedAsBusyUnderRealisticTiming() throws InterruptedException {
+        int attempts = 5;
+        FlightRepository flightRepository = new FlightRepository();
+        BookingRepository bookingRepository = new BookingRepository();
+        // Real randomized reservation delay (500-1000ms) with the production-tuned 750ms lock
+        // timeout: whichever thread wins the per-flight lock holds it for its own sampled delay,
+        // which is highly likely to exceed at least one other waiter's 750ms budget.
+        BookingLatencySimulator realisticLatency = new RandomBookingLatencySimulator(500, 1000);
+        FlightBookingService service =
+                new FlightBookingService(flightRepository, bookingRepository, realisticLatency, 750);
+        // Ample capacity so contention resolves to busy/success, never sold-out.
+        service.registerFlight("AA100", attempts);
+
+        ExecutorService pool = Executors.newFixedThreadPool(attempts);
+        CountDownLatch start = new CountDownLatch(1);
+        CountDownLatch done = new CountDownLatch(attempts);
+        AtomicInteger booked = new AtomicInteger();
+        AtomicInteger busy = new AtomicInteger();
+
+        for (int i = 0; i < attempts; i++) {
+            pool.submit(() -> {
+                try {
+                    start.await();
+                    service.book("AA100", "passenger");
+                    booked.incrementAndGet();
+                } catch (FlightBusyException e) {
+                    busy.incrementAndGet();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } finally {
+                    done.countDown();
+                }
+            });
+        }
+
+        start.countDown();
+        assertThat(done.await(10, TimeUnit.SECONDS)).isTrue();
+        pool.shutdownNow();
+
+        assertThat(busy.get()).isGreaterThanOrEqualTo(1);
+        assertThat(booked.get() + busy.get()).isEqualTo(attempts);
+    }
 }

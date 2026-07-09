@@ -47,10 +47,10 @@
 
 ## 6. Concurrency test updates
 
-- [ ] 6.1 Update `FlightBookingServiceConcurrencyTest.concurrentBookingsNeverExceedCapacity` to construct `FlightBookingService` with the no-op `BookingLatencySimulator`, keeping it fast and deterministic
-- [ ] 6.2 Add a new test (2-5 concurrent booking attempts on one flight) constructing `FlightBookingService` with the real randomized `BookingLatencySimulator`, asserting at least one `FlightBusyException` occurs under real timing
-- [ ] 6.3 Keep the existing reflection-based `bookRejectsAsBusyWhenLockCannotBeAcquiredInTime` test as a fast, deterministic regression guard
-- [ ] 6.4 Update any other tests/call sites constructing `FlightBookingService` directly to pass an explicit `BookingLatencySimulator`
+- [x] 6.1 Update `FlightBookingServiceConcurrencyTest.concurrentBookingsNeverExceedCapacity` to construct `FlightBookingService` with the no-op `BookingLatencySimulator`, keeping it fast and deterministic
+- [x] 6.2 Add a new test (2-5 concurrent booking attempts on one flight) constructing `FlightBookingService` with the real randomized `BookingLatencySimulator`, asserting at least one `FlightBusyException` occurs under real timing
+- [x] 6.3 Keep the existing reflection-based `bookRejectsAsBusyWhenLockCannotBeAcquiredInTime` test as a fast, deterministic regression guard
+- [x] 6.4 Update any other tests/call sites constructing `FlightBookingService` directly to pass an explicit `BookingLatencySimulator`
 
 ## 7. Concurrency demonstration script
 
