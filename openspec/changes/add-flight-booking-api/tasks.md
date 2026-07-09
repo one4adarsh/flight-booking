@@ -67,9 +67,9 @@
 
 ## 9. End-to-end integration
 
-- [ ] 9.1 `@SpringBootTest` full-stack flow: register a flight, book seats over HTTP until full, and verify the next booking returns `409 SOLD_OUT`
+- [x] 9.1 `@SpringBootTest` full-stack flow: register a flight, book seats over HTTP until full, and verify the next booking returns `409 SOLD_OUT`
 
 ## 10. Verification
 
-- [ ] 10.1 Run the full test suite (`./mvnw test`) and confirm it passes
-- [ ] 10.2 Manually verify the OpenAPI document and a happy-path register + book flow
+- [x] 10.1 Run the full test suite (`./mvnw test`) and confirm it passes
+- [x] 10.2 Manually verify the OpenAPI document and a happy-path register + book flow
