@@ -47,10 +47,10 @@
 
 ## 6. Error handling
 
-- [ ] 6.1 Create a `@RestControllerAdvice` mapping each domain exception to an RFC 9457 `ProblemDetail`
-- [ ] 6.2 Add a stable machine-readable `code` property to every error response (`FLIGHT_EXISTS`, `FLIGHT_NOT_FOUND`, `SOLD_OUT`, `FLIGHT_BUSY`, `VALIDATION_FAILED`)
-- [ ] 6.3 Handle `MethodArgumentNotValidException` → `400` with `code` `VALIDATION_FAILED` and per-field error details
-- [ ] 6.4 Slice test the advice: each domain exception maps to the correct status and Problem Details `code` (`404 FLIGHT_NOT_FOUND`, `409 SOLD_OUT`, `409 FLIGHT_EXISTS`, `429 FLIGHT_BUSY`); a validation failure returns `400 VALIDATION_FAILED` with field errors
+- [x] 6.1 Create a `@RestControllerAdvice` mapping each domain exception to an RFC 9457 `ProblemDetail`
+- [x] 6.2 Add a stable machine-readable `code` property to every error response (`FLIGHT_EXISTS`, `FLIGHT_NOT_FOUND`, `SOLD_OUT`, `FLIGHT_BUSY`, `VALIDATION_FAILED`)
+- [x] 6.3 Handle `MethodArgumentNotValidException` → `400` with `code` `VALIDATION_FAILED` and per-field error details
+- [x] 6.4 Slice test the advice: each domain exception maps to the correct status and Problem Details `code` (`404 FLIGHT_NOT_FOUND`, `409 SOLD_OUT`, `409 FLIGHT_EXISTS`, `429 FLIGHT_BUSY`); a validation failure returns `400 VALIDATION_FAILED` with field errors
 
 ## 7. Structured logging
 
