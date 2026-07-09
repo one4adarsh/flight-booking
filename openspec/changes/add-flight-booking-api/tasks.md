@@ -1,7 +1,7 @@
 ## 1. Project setup
 
-- [ ] 1.1 Confirm a springdoc-openapi version compatible with the current Spring Boot version and add the dependency to `pom.xml`; if none is available, plan a manual OpenAPI configuration bean instead
-- [ ] 1.2 Verify the project builds with the existing web + validation starters (`./mvnw compile`)
+- [x] 1.1 Confirm a springdoc-openapi version compatible with the current Spring Boot version and add the dependency to `pom.xml`; if none is available, plan a manual OpenAPI configuration bean instead
+- [x] 1.2 Verify the project builds with the existing web + validation starters (`./mvnw compile`)
 
 ## 2. Domain and storage
 
