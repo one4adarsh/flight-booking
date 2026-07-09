@@ -21,11 +21,11 @@
 
 ## 3. Request/response boundary logging
 
-- [ ] 3.1 Create `RequestLoggingFilter` (`OncePerRequestFilter`) in `filter/`, registered alongside `CorrelationIdFilter`
-- [ ] 3.2 Log `REQUEST_START` with HTTP method and path when a request begins
-- [ ] 3.3 Log `REQUEST_END` with response status code and duration in milliseconds when a request completes (use a timer around `filterChain.doFilter`)
-- [ ] 3.4 Verify filter ordering: `CorrelationIdFilter` must run before `RequestLoggingFilter` so `correlationId` is present in the MDC for both log lines
-- [ ] 3.5 Add a test verifying `REQUEST_START`/`REQUEST_END` log events are emitted with expected fields for a sample request
+- [x] 3.1 Create `RequestLoggingFilter` (`OncePerRequestFilter`) in `filter/`, registered alongside `CorrelationIdFilter`
+- [x] 3.2 Log `REQUEST_START` with HTTP method and path when a request begins
+- [x] 3.3 Log `REQUEST_END` with response status code and duration in milliseconds when a request completes (use a timer around `filterChain.doFilter`)
+- [x] 3.4 Verify filter ordering: `CorrelationIdFilter` must run before `RequestLoggingFilter` so `correlationId` is present in the MDC for both log lines
+- [x] 3.5 Add a test verifying `REQUEST_START`/`REQUEST_END` log events are emitted with expected fields for a sample request
 
 ## 4. Exception handler logging
 
