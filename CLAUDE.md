@@ -1,7 +1,7 @@
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence
 
-This project is indexed by GitNexus as **flight-booking** (26 symbols, 20 relationships, 0 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+This project is indexed by GitNexus as **flight-booking** (320 symbols, 566 relationships, 11 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
 
 > Index stale? Run `node .gitnexus/run.cjs analyze` from the project root — it auto-selects an available runner. No `.gitnexus/run.cjs` yet? `npx gitnexus analyze` (npm 11 crash → `npm i -g gitnexus`; #1939).
 
@@ -40,5 +40,10 @@ This project is indexed by GitNexus as **flight-booking** (26 symbols, 20 relati
 | Rename / extract / split / refactor | `.claude/skills/gitnexus/gitnexus-refactoring/SKILL.md` |
 | Tools, resources, schema reference | `.claude/skills/gitnexus/gitnexus-guide/SKILL.md` |
 | Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus/gitnexus-cli/SKILL.md` |
+| Work in the Repository area (18 symbols) | `.claude/skills/generated/repository/SKILL.md` |
+| Work in the Web area (17 symbols) | `.claude/skills/generated/web/SKILL.md` |
+| Work in the Service area (10 symbols) | `.claude/skills/generated/service/SKILL.md` |
+| Work in the Exception area (10 symbols) | `.claude/skills/generated/exception/SKILL.md` |
+| Work in the Domain area (5 symbols) | `.claude/skills/generated/domain/SKILL.md` |
 
 <!-- gitnexus:end -->
