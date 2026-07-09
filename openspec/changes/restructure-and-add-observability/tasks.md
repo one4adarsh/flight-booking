@@ -1,13 +1,13 @@
 ## 1. Package restructuring (pure move, no behavior change)
 
-- [ ] 1.1 Create `util/` package; move `FlightNumbers` (and its test) from `support/` into it; delete empty `support/`
-- [ ] 1.2 Create `controller/` package; move `BookingController` and `FlightController` (and their tests) from `web/` into it
-- [ ] 1.3 Move `GlobalExceptionHandler` (and its test) from `web/` into `exception/`
-- [ ] 1.4 Create `filter/` package; move `CorrelationIdFilter` (and its test) from `web/` into it
-- [ ] 1.5 Confirm `web/dto/` remains as `dto/` (top-level, not nested under `web/`); update its package declaration and all imports accordingly
-- [ ] 1.6 Delete the now-empty `web/` package
-- [ ] 1.7 Update all import statements across main and test sources to reflect new package names
-- [ ] 1.8 Run `./mvnw test` and confirm all existing tests pass with zero behavior change
+- [x] 1.1 Create `util/` package; move `FlightNumbers` (and its test) from `support/` into it; delete empty `support/`
+- [x] 1.2 Create `controller/` package; move `BookingController` and `FlightController` (and their tests) from `web/` into it
+- [x] 1.3 Move `GlobalExceptionHandler` (and its test) from `web/` into `exception/`
+- [x] 1.4 Create `filter/` package; move `CorrelationIdFilter` (and its test) from `web/` into it
+- [x] 1.5 Confirm `web/dto/` remains as `dto/` (top-level, not nested under `web/`); update its package declaration and all imports accordingly
+- [x] 1.6 Delete the now-empty `web/` package
+- [x] 1.7 Update all import statements across main and test sources to reflect new package names
+- [x] 1.8 Run `./mvnw test` and confirm all existing tests pass with zero behavior change
 
 ## 2. Log event enum and structured JSON logging infrastructure
 

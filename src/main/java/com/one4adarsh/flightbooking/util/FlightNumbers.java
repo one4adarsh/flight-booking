@@ -1,4 +1,4 @@
-package com.one4adarsh.flightbooking.support;
+package com.one4adarsh.flightbooking.util;
 
 /**
  * Normalizes flight numbers so that values differing only in case or surrounding whitespace refer

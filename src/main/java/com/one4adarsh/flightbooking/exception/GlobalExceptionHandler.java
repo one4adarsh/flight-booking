@@ -1,10 +1,5 @@
-package com.one4adarsh.flightbooking.web;
+package com.one4adarsh.flightbooking.exception;
 
-import com.one4adarsh.flightbooking.exception.FlightAlreadyExistsException;
-import com.one4adarsh.flightbooking.exception.FlightBookingException;
-import com.one4adarsh.flightbooking.exception.FlightBusyException;
-import com.one4adarsh.flightbooking.exception.FlightNotFoundException;
-import com.one4adarsh.flightbooking.exception.FlightSoldOutException;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;

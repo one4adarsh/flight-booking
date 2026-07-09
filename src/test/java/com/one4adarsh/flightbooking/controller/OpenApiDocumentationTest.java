@@ -1,4 +1,4 @@
-package com.one4adarsh.flightbooking.web;
+package com.one4adarsh.flightbooking.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;

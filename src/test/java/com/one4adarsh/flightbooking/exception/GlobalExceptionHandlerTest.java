@@ -1,4 +1,4 @@
-package com.one4adarsh.flightbooking.web;
+package com.one4adarsh.flightbooking.exception;
 
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -7,10 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.one4adarsh.flightbooking.exception.FlightAlreadyExistsException;
-import com.one4adarsh.flightbooking.exception.FlightBusyException;
-import com.one4adarsh.flightbooking.exception.FlightNotFoundException;
-import com.one4adarsh.flightbooking.exception.FlightSoldOutException;
+import com.one4adarsh.flightbooking.controller.BookingController;
+import com.one4adarsh.flightbooking.controller.FlightController;
 import com.one4adarsh.flightbooking.service.FlightBookingService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

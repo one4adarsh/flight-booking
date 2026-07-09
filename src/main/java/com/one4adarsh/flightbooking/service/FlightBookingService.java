@@ -8,7 +8,7 @@ import com.one4adarsh.flightbooking.exception.FlightNotFoundException;
 import com.one4adarsh.flightbooking.exception.FlightSoldOutException;
 import com.one4adarsh.flightbooking.repository.BookingRepository;
 import com.one4adarsh.flightbooking.repository.FlightRepository;
-import com.one4adarsh.flightbooking.support.FlightNumbers;
+import com.one4adarsh.flightbooking.util.FlightNumbers;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.TimeUnit;
