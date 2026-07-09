@@ -12,6 +12,7 @@ The service currently has no functional endpoints. We need a REST API that lets 
 - Apply request validation (format vs. state) mapping to `400`, `404`, and `409` as appropriate.
 - Emit structured logs (SLF4J structured arguments + MDC) for every booking attempt, success, and rejection.
 - Add OpenAPI documentation for all endpoints.
+- Accompany each functional group of work with its own tests (unit or web-slice), plus an end-to-end integration test and a dedicated concurrency test proving the no-overbooking invariant.
 - All storage is in-memory; no persistence, no authentication, no flight search, and no booking-retrieval endpoints.
 
 ## Capabilities
