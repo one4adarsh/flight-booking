@@ -1,1 +1,317 @@
-# flight-booking
+# Flight Booking API
+
+A small, production-shaped REST API for booking flight seats, built with **Spring Boot 4.1** and **Java 21**. Clients register flights and book single seats; the service guarantees a flight is **never overbooked**, even under heavy concurrent load, using in-memory storage only.
+
+---
+
+## 🧰 Technical Details & Requirements
+
+To build and run this project you need **JDK 21+**. Everything else (Maven, all libraries) is resolved automatically by the Maven wrapper — no global Maven install required.
+
+| Component             | Version            | Notes                                                                                            |
+|-----------------------|--------------------|--------------------------------------------------------------------------------------------------|
+| **Java (JDK)**        | **21+** (required) | Compilation target is Java 21; tested on newer JDKs too.                                         |
+| **Spring Boot**       | **4.1.0**          | Uses Boot 4's modular starters (`spring-boot-starter-webmvc`, `spring-boot-starter-validation`). |
+| **Spring Framework**  | 7.x                | Pulled in transitively by Spring Boot 4.1.                                                       |
+| **Maven**             | 3.9.16             | Provided by the wrapper (`./mvnw`) — no manual install needed.                                   |
+| **springdoc-openapi** | 3.0.3              | Boot 4-compatible line; serves OpenAPI + Swagger UI.                                             |
+| **JUnit Jupiter**     | 6.0.3              | Managed by the Boot 4.1 parent.                                                                  |
+| **Mockito**           | 5.23.0             | Via `@MockitoBean` in web-slice tests.                                                           |
+| **AssertJ**           | 3.27.7             | Fluent test assertions.                                                                          |
+| **Build tool**        | Maven wrapper      | `./mvnw` (Unix) / `mvnw.cmd` (Windows).                                                          |
+
+> **Storage:** in-memory only (`ConcurrentHashMap`). No database, migrations, or external services are required to run. **No authentication, authorization, or rate limiting** is included, by design.
+
+---
+
+## ⏱️ Built in 60 Minutes
+
+![Development time](TIME.png)
+
+This entire project — design, implementation, tests, error handling, structured logging, OpenAPI docs, and this README — was developed in a **60-minute timebox**. The screenshot above (`TIME.png`) captures that elapsed time. The pace was made possible by the AI-assisted workflow described below.
+
+---
+
+## 🤖 AI-Assisted Development
+
+This project was built using two AI tooling systems working together. They are the reason a fully-tested, documented service was delivered inside an hour.
+
+### OpenSpec — spec-driven change workflow
+
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) turns a feature request into a reviewable, phased plan **before** any code is written, then drives implementation task-by-task.
+
+| Phase       | Command                       | What it did here                                                                                                                                                                        |
+|-------------|-------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Explore** | `/opsx:explore`               | Interactive design dialogue — pinned down the booking granularity (1 booking = 1 seat), the concurrency strategy, and the error model, capturing every decision + rejected alternative. |
+| **Propose** | `/opsx:propose`               | Generated 4 artifacts: `proposal.md`, `design.md`, delta `specs/`, and a `tasks.md` broken into 10 groups / 46 checkboxed tasks (with tests folded into each group).                    |
+| **Apply**   | `/opsx:apply <change> task-N` | Implemented one task group at a time, checking off tasks and running tests after each.                                                                                                  |
+| **Verify**  | `/opsx:verify <change>`       | Cross-checked implementation against specs/design across 3 dimensions: completeness, correctness, coherence.                                                                            |
+| **Archive** | `/opsx:archive <change>`      | Synced delta specs into the living `openspec/specs/` source-of-truth and moved the change to `openspec/changes/archive/`.                                                               |
+
+**Result:** every requirement is traceable from `openspec/specs/**` → implementation → test. Browse `openspec/changes/archive/` to see the full design record.
+
+### GitNexus — code knowledge graph
+
+[GitNexus](https://gitnexus.dev) indexes the repo into a queryable knowledge graph (symbols, call edges, execution flows) exposed via MCP tools.
+
+| Capability                  | Used for                                                                                                                                                                  |
+|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **`impact`**                | Blast-radius analysis *before editing a symbol* — e.g. before adding logging to `FlightBookingService.book`, confirming its only caller and that the change was low-risk. |
+| **`query`** / **`context`** | Finding execution flows and a 360° view of a symbol (callers, callees, participating processes) instead of blind grepping.                                                |
+| **`detect_changes`**        | Mapping uncommitted diffs to affected symbols and flows before committing.                                                                                                |
+| **`explain`**               | Surfacing taint / source→sink findings for security review.                                                                                                               |
+
+**How to use it:** the graph is served over MCP. Ask the agent things like *"what breaks if I change `reserveOneSeat`?"*, *"how does a booking flow through the code?"*, or *"is it safe to rename this?"* — see the skill files under `.claude/skills/gitnexus/` for the full command reference. Re-index after large changes with `node .gitnexus/run.cjs analyze`.
+
+---
+
+## 🏗️ High-Level Design (HLD)
+
+```
+                         ┌─────────────────────────────────────────────────┐
+   HTTP client           │              Flight Booking Service             │
+   (curl / Swagger)      │                                                 │
+        │                │   ┌────────────────┐   CorrelationIdFilter      │
+        │  POST /flights │   │  Web layer     │  (MDC correlationId)       │
+        ├───────────────►│   │  Controllers   │◄──── @Valid DTO validation │
+        │  POST /bookings│   │  + DTOs        │                            │
+        │                │   └──────┬─────────┘                            │
+        │                │          │ delegates                            │
+        │                │   ┌──────▼─────────┐                            │
+        │                │   │  Service layer │  per-flight ReentrantLock  │
+        │                │   │  FlightBooking │  + tryLock(timeout)        │
+        │                │   │  Service       │  → no overbooking          │
+        │                │   └──────┬─────────┘                            │
+        │                │          │                                      │
+        │                │   ┌──────▼─────────┐   ┌──────────────────┐     │
+        │                │   │  Repositories  │   │ Domain models    │     │
+        │                │   │  ConcurrentMap │   │ Flight / Booking │     │
+        │                │   └────────────────┘   └──────────────────┘     │
+        │                │                                                 │
+        │   error?       │   GlobalExceptionHandler (@RestControllerAdvice)│
+        │◄────────────── │   → RFC 9457 ProblemDetail + machine-readable   │
+        │  ProblemDetail │     `code` (FLIGHT_EXISTS / SOLD_OUT / ...)     │
+                         └─────────────────────────────────────────────────┘
+```
+
+**Design principles**
+- **Layered:** `web` → `service` → `repository` / `domain`. Domain exceptions stay web-agnostic; HTTP status is chosen only in the advice.
+- **In-memory only:** two `ConcurrentHashMap`-backed repositories. No database, no persistence, no external calls.
+- **No overbooking is the core invariant** — enforced in the service, proven by a dedicated concurrency test.
+- **Machine-readable errors:** RFC 9457 Problem Details with a stable `code` so clients can react programmatically, and crucially distinguish a *permanently* sold-out flight (`409`) from a *transiently* busy one (`429`).
+- **Observability built in:** structured SLF4J logs + a per-request `correlationId` in the MDC, plus generated OpenAPI docs.
+
+---
+
+## 🔩 Low-Level Design (LLD)
+
+### Package layout
+
+```
+com.one4adarsh.flightbooking
+├── FlightBookingApplication          # Spring Boot entry point
+├── config/
+│   └── OpenApiConfig                 # OpenAPI document metadata bean
+├── web/
+│   ├── FlightController              # POST /flights  → 201
+│   ├── BookingController             # POST /bookings → 201 + BookingResponse
+│   ├── GlobalExceptionHandler        # @RestControllerAdvice → RFC 9457 ProblemDetail
+│   ├── CorrelationIdFilter           # OncePerRequestFilter → correlationId in MDC
+│   └── dto/
+│       ├── FlightRegistrationRequest # @NotBlank flightNumber, @NotNull @Positive capacity
+│       ├── BookingRequest            # @NotBlank flightNumber, @NotBlank passengerName
+│       └── BookingResponse           # bookingId, flightNumber, passengerName
+├── service/
+│   └── FlightBookingService          # registration + booking; per-flight locking
+├── repository/
+│   ├── FlightRepository              # ConcurrentHashMap<String, Flight>, saveIfAbsent
+│   └── BookingRepository             # ConcurrentHashMap<String, Booking>
+├── domain/
+│   ├── Flight                        # flightNumber, capacity, mutable availableSeats
+│   └── Booking                       # record {bookingId, flightNumber, passengerName}
+├── exception/
+│   ├── FlightBookingException        # abstract base, carries stable `code`
+│   ├── FlightAlreadyExistsException  # 409 FLIGHT_EXISTS
+│   ├── FlightNotFoundException       # 404 FLIGHT_NOT_FOUND
+│   ├── FlightSoldOutException        # 409 SOLD_OUT
+│   └── FlightBusyException           # 429 FLIGHT_BUSY
+└── support/
+    └── FlightNumbers                 # normalize(): trim + uppercase
+```
+
+### The no-overbooking guarantee (the interesting part)
+
+The booking hot path is serialized **per flight** so different flights never contend with each other:
+
+```java
+// FlightBookingService.book(...) — simplified
+String normalized = FlightNumbers.normalize(flightNumber);          // "aa100" == "AA100"
+Flight flight = flightRepository.findByFlightNumber(normalized)
+        .orElseThrow(() -> new FlightNotFoundException(normalized)); // → 404
+
+ReentrantLock lock = flightLocks.computeIfAbsent(normalized, k -> new ReentrantLock());
+boolean acquired = false;
+try {
+    acquired = lock.tryLock(lockTimeoutMillis, MILLISECONDS);        // bounded wait
+    if (!acquired) throw new FlightBusyException(normalized);        // → 429 (transient)
+    if (!flight.reserveOneSeat()) throw new FlightSoldOutException(normalized); // → 409 (permanent)
+    Booking booking = Booking.create(normalized, passengerName);
+    bookingRepository.save(booking);
+    return booking;                                                  // → 201
+} finally {
+    if (acquired) lock.unlock();
+}
+```
+
+**Why this works**
+- `reserveOneSeat()` does a combined *check-and-decrement* and only ever runs while the flight's lock is held, so `availableSeats` can never go below zero — no overbooking, ever.
+- `tryLock(timeout)` **bounds** how long a request waits. Under a burst, excess requests are shed as `429 FLIGHT_BUSY` (retryable) instead of piling up and starving the servlet thread pool. This keeps *sold-out* (`409`, don't retry) cleanly distinct from *busy* (`429`, retry with backoff).
+- The lock's happens-before guarantees make the plain `int availableSeats` safely visible across threads without `volatile`.
+
+### Request → status mapping
+
+| Condition                       | HTTP                    | `code`                                     |
+|---------------------------------|-------------------------|--------------------------------------------|
+| Flight registered / seat booked | `201 Created`           | —                                          |
+| Blank/invalid field (format)    | `400 Bad Request`       | `VALIDATION_FAILED` (+ per-field `errors`) |
+| Booking an unknown flight       | `404 Not Found`         | `FLIGHT_NOT_FOUND`                         |
+| Duplicate flight registration   | `409 Conflict`          | `FLIGHT_EXISTS`                            |
+| Flight full                     | `409 Conflict`          | `SOLD_OUT`                                 |
+| Lock not acquired in time       | `429 Too Many Requests` | `FLIGHT_BUSY`                              |
+
+---
+
+## 🚀 Running the Service
+
+**Prerequisites:** JDK 21+ (the Maven wrapper handles Maven itself).
+
+```bash
+# From the project root
+./mvnw spring-boot:run
+```
+
+The API starts on **http://localhost:8080**.
+
+| Endpoint     | URL                                   |
+|--------------|---------------------------------------|
+| OpenAPI JSON | http://localhost:8080/v3/api-docs     |
+| Swagger UI   | http://localhost:8080/swagger-ui.html |
+
+**Run the tests** (44 tests: unit, web-slice, concurrency, and full-stack e2e):
+
+```bash
+./mvnw test
+```
+
+**Build a runnable jar:**
+
+```bash
+./mvnw clean package
+java -jar target/flight-booking-0.0.1-SNAPSHOT.jar
+```
+
+**Configuration** (`src/main/resources/application.properties`):
+
+```properties
+# Max time a booking waits for a flight's reservation lock before being rejected as 429.
+booking.lock-timeout-ms=200
+```
+
+---
+
+## 📡 Example Requests
+
+### 1. Register a flight → `201 Created`
+
+```bash
+curl -i -X POST http://localhost:8080/flights \
+  -H 'Content-Type: application/json' \
+  -d '{"flightNumber":"AA100","capacity":1}'
+```
+```
+HTTP/1.1 201 Created
+```
+
+### 2. Book a seat → `201 Created`
+
+```bash
+curl -s -X POST http://localhost:8080/bookings \
+  -H 'Content-Type: application/json' \
+  -d '{"flightNumber":"AA100","passengerName":"Ada"}'
+```
+```json
+{
+  "bookingId": "3be8387b-0b7e-4f1d-9253-503cd4ad7361",
+  "flightNumber": "AA100",
+  "passengerName": "Ada"
+}
+```
+
+### 3. Overbook a full flight → `409 SOLD_OUT`
+
+Note `aa100` (lowercase) resolves to the same flight — flight numbers are normalized.
+
+```bash
+curl -s -X POST http://localhost:8080/bookings \
+  -H 'Content-Type: application/json' \
+  -d '{"flightNumber":"aa100","passengerName":"Bob"}'
+```
+```json
+{
+  "detail": "Flight AA100 is sold out",
+  "instance": "/bookings",
+  "status": 409,
+  "title": "Conflict",
+  "code": "SOLD_OUT"
+}
+```
+
+### 4. Validation failure → `400 VALIDATION_FAILED`
+
+```bash
+curl -s -X POST http://localhost:8080/bookings \
+  -H 'Content-Type: application/json' \
+  -d '{"flightNumber":"AA100","passengerName":""}'
+```
+```json
+{
+  "detail": "Request validation failed",
+  "instance": "/bookings",
+  "status": 400,
+  "title": "Bad Request",
+  "code": "VALIDATION_FAILED",
+  "errors": [
+    { "field": "passengerName", "message": "must not be blank" }
+  ]
+}
+```
+
+### 5. Unknown flight → `404 FLIGHT_NOT_FOUND`
+
+```bash
+curl -s -X POST http://localhost:8080/bookings \
+  -H 'Content-Type: application/json' \
+  -d '{"flightNumber":"ZZ999","passengerName":"Cara"}'
+```
+```json
+{
+  "detail": "Flight ZZ999 is not registered",
+  "instance": "/bookings",
+  "status": 404,
+  "title": "Not Found",
+  "code": "FLIGHT_NOT_FOUND"
+}
+```
+
+---
+
+## 🔭 What Could Be Improved With More Time
+
+The 60-minute scope deliberately favored correctness of the core invariant over breadth. With more time:
+
+- **Richer domain:** multi-seat bookings, passenger manifests, cancellations (which would re-increment `availableSeats`), and booking-retrieval/GET endpoints (explicitly out of scope here).
+- **Idempotency:** accept an `Idempotency-Key` on `POST /bookings` so client retries (common after a `429`) don't create duplicate bookings.
+- **Containerization:** dockerize the app (multi-stage build → slim JRE image) with a `Dockerfile` and `docker-compose` for one-command startup and reproducible, environment-agnostic deployment.
+- **Config validation & tuning:** validate `booking.lock-timeout-ms` at startup and load-test to tune it (too low → spurious `429`s; too high → latency under contention).
+- **Observability:** ship logs as JSON (logstash encoder), add Micrometer metrics (bookings/sec, sold-out rate, lock-wait time), and propagate the `correlationId` via distributed tracing.
+
