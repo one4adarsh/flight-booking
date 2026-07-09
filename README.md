@@ -2,6 +2,8 @@
 
 A small, production-shaped REST API for booking flight seats, built with **Spring Boot 4.1** and **Java 21**. Clients register flights and book single seats; the service guarantees a flight is **never overbooked**, even under heavy concurrent load, using in-memory storage only.
 
+> **⚠️ Behavioral note:** every `POST /bookings` call incurs a **mandatory, real reservation-processing delay of 500-1000ms** (see [`booking.reservation-delay-min-ms`/`-max-ms`](#-running-the-service)). This models the latency of a real downstream reservation call and is what makes the bounded-contention (busy vs. success) behavior genuinely demonstrable, not theoretical — see [The no-overbooking guarantee](#the-no-overbooking-guarantee-the-interesting-part) and [🥊 Demonstrating Bounded Concurrency](#-demonstrating-bounded-concurrency). This is an intentional, accepted trade-off, not a bug: `POST /bookings` is no longer near-instant.
+
 ---
 
 ## 🧰 Technical Details & Requirements
@@ -71,35 +73,41 @@ This project was built using two AI tooling systems working together. They are t
                          ┌─────────────────────────────────────────────────┐
    HTTP client           │              Flight Booking Service             │
    (curl / Swagger)      │                                                 │
-        │                │   ┌────────────────┐   CorrelationIdFilter      │
-        │  POST /flights │   │  Web layer     │  (MDC correlationId)       │
-        ├───────────────►│   │  Controllers   │◄──── @Valid DTO validation │
-        │  POST /bookings│   │  + DTOs        │                            │
+        │                │   filter/  CorrelationIdFilter (@Order 10)      │
+        │  POST /flights │   │        RequestLoggingFilter (@Order 20)     │
+        ├───────────────►│   │        → correlationId in MDC + REQUEST_*   │
+        │  POST /bookings│   │        log events                           │
+        │                │   ▼                                            │
+        │                │   ┌────────────────┐                           │
+        │                │   │  controller/   │◄──── @Valid dto/ request  │
+        │                │   │  Controllers   │                            │
         │                │   └──────┬─────────┘                            │
         │                │          │ delegates                            │
         │                │   ┌──────▼─────────┐                            │
-        │                │   │  Service layer │  per-flight ReentrantLock  │
+        │                │   │  service/      │  per-flight ReentrantLock  │
         │                │   │  FlightBooking │  + tryLock(timeout)        │
-        │                │   │  Service       │  → no overbooking          │
-        │                │   └──────┬─────────┘                            │
+        │                │   │  Service       │  + BookingLatencySimulator │
+        │                │   └──────┬─────────┘  → no overbooking          │
         │                │          │                                      │
         │                │   ┌──────▼─────────┐   ┌──────────────────┐     │
-        │                │   │  Repositories  │   │ Domain models    │     │
+        │                │   │  repository/   │   │ domain/          │     │
         │                │   │  ConcurrentMap │   │ Flight / Booking │     │
         │                │   └────────────────┘   └──────────────────┘     │
         │                │                                                 │
-        │   error?       │   GlobalExceptionHandler (@RestControllerAdvice)│
-        │◄────────────── │   → RFC 9457 ProblemDetail + machine-readable   │
-        │  ProblemDetail │     `code` (FLIGHT_EXISTS / SOLD_OUT / ...)     │
+        │   error?       │   exception/GlobalExceptionHandler              │
+        │◄────────────── │   (@RestControllerAdvice) → RFC 9457 Problem-   │
+        │  ProblemDetail │   Detail + `code` (FLIGHT_EXISTS / SOLD_OUT / …)│
+        │                │   + structured VALIDATION_FAILED/UNHANDLED_     │
+        │                │     EXCEPTION log events                        │
                          └─────────────────────────────────────────────────┘
 ```
 
 **Design principles**
-- **Layered:** `web` → `service` → `repository` / `domain`. Domain exceptions stay web-agnostic; HTTP status is chosen only in the advice.
+- **Layered:** `controller` → `service` → `repository` / `domain`. Domain exceptions stay HTTP-agnostic; HTTP status is chosen only in `exception/GlobalExceptionHandler`.
 - **In-memory only:** two `ConcurrentHashMap`-backed repositories. No database, no persistence, no external calls.
-- **No overbooking is the core invariant** — enforced in the service, proven by a dedicated concurrency test.
+- **No overbooking is the core invariant** — enforced in the service, proven by dedicated concurrency tests (including one under realistic simulated timing — see below).
 - **Machine-readable errors:** RFC 9457 Problem Details with a stable `code` so clients can react programmatically, and crucially distinguish a *permanently* sold-out flight (`409`) from a *transiently* busy one (`429`).
-- **Observability built in:** structured SLF4J logs + a per-request `correlationId` in the MDC, plus generated OpenAPI docs.
+- **Observability built in:** structured JSON logs (`event` field via a `util/LogEvent` enum) with a per-request `correlationId` propagated through the MDC, request/response boundary logging (`filter/RequestLoggingFilter`), exception-handler logging, plus generated OpenAPI docs.
 
 ---
 
@@ -112,31 +120,37 @@ com.one4adarsh.flightbooking
 ├── FlightBookingApplication          # Spring Boot entry point
 ├── config/
 │   └── OpenApiConfig                 # OpenAPI document metadata bean
-├── web/
+├── controller/
 │   ├── FlightController              # POST /flights  → 201
-│   ├── BookingController             # POST /bookings → 201 + BookingResponse
-│   ├── GlobalExceptionHandler        # @RestControllerAdvice → RFC 9457 ProblemDetail
-│   ├── CorrelationIdFilter           # OncePerRequestFilter → correlationId in MDC
-│   └── dto/
-│       ├── FlightRegistrationRequest # @NotBlank flightNumber, @NotNull @Positive capacity
-│       ├── BookingRequest            # @NotBlank flightNumber, @NotBlank passengerName
-│       └── BookingResponse           # bookingId, flightNumber, passengerName
+│   └── BookingController             # POST /bookings → 201 + BookingResponse
+├── dto/
+│   ├── FlightRegistrationRequest     # @NotBlank flightNumber, @NotNull @Positive capacity
+│   ├── BookingRequest                # @NotBlank flightNumber, @NotBlank passengerName
+│   └── BookingResponse               # bookingId, flightNumber, passengerName
+├── filter/
+│   ├── CorrelationIdFilter           # @Order(10) — OncePerRequestFilter → correlationId in MDC
+│   └── RequestLoggingFilter          # @Order(20) — logs REQUEST_START/REQUEST_END + durationMs
+├── exception/
+│   ├── GlobalExceptionHandler        # @RestControllerAdvice → RFC 9457 ProblemDetail + logging
+│   ├── FlightBookingException        # abstract base, carries stable `code`
+│   ├── FlightAlreadyExistsException  # 409 FLIGHT_EXISTS
+│   ├── FlightNotFoundException       # 404 FLIGHT_NOT_FOUND
+│   ├── FlightSoldOutException        # 409 SOLD_OUT
+│   └── FlightBusyException           # 429 FLIGHT_BUSY
 ├── service/
-│   └── FlightBookingService          # registration + booking; per-flight locking
+│   ├── FlightBookingService          # registration + booking; per-flight locking
+│   ├── BookingLatencySimulator       # interface: simulate() — reservation latency strategy
+│   ├── RandomBookingLatencySimulator # production bean: real random 500-1000ms delay
+│   └── NoOpBookingLatencySimulator   # test-only: does nothing (fast, deterministic)
 ├── repository/
 │   ├── FlightRepository              # ConcurrentHashMap<String, Flight>, saveIfAbsent
 │   └── BookingRepository             # ConcurrentHashMap<String, Booking>
 ├── domain/
 │   ├── Flight                        # flightNumber, capacity, mutable availableSeats
 │   └── Booking                       # record {bookingId, flightNumber, passengerName}
-├── exception/
-│   ├── FlightBookingException        # abstract base, carries stable `code`
-│   ├── FlightAlreadyExistsException  # 409 FLIGHT_EXISTS
-│   ├── FlightNotFoundException       # 404 FLIGHT_NOT_FOUND
-│   ├── FlightSoldOutException        # 409 SOLD_OUT
-│   └── FlightBusyException           # 429 FLIGHT_BUSY
-└── support/
-    └── FlightNumbers                 # normalize(): trim + uppercase
+└── util/
+    ├── FlightNumbers                 # normalize(): trim + uppercase
+    └── LogEvent                      # enum of structured `event` log field values
 ```
 
 ### The no-overbooking guarantee (the interesting part)
@@ -154,6 +168,7 @@ boolean acquired = false;
 try {
     acquired = lock.tryLock(lockTimeoutMillis, MILLISECONDS);        // bounded wait
     if (!acquired) throw new FlightBusyException(normalized);        // → 429 (transient)
+    bookingLatencySimulator.simulate(normalized);                    // simulated reservation delay
     if (!flight.reserveOneSeat()) throw new FlightSoldOutException(normalized); // → 409 (permanent)
     Booking booking = Booking.create(normalized, passengerName);
     bookingRepository.save(booking);
@@ -167,6 +182,7 @@ try {
 - `reserveOneSeat()` does a combined *check-and-decrement* and only ever runs while the flight's lock is held, so `availableSeats` can never go below zero — no overbooking, ever.
 - `tryLock(timeout)` **bounds** how long a request waits. Under a burst, excess requests are shed as `429 FLIGHT_BUSY` (retryable) instead of piling up and starving the servlet thread pool. This keeps *sold-out* (`409`, don't retry) cleanly distinct from *busy* (`429`, retry with backoff).
 - The lock's happens-before guarantees make the plain `int availableSeats` safely visible across threads without `volatile`.
+- **`bookingLatencySimulator.simulate(...)` is a real, production behavior — not a demo toggle.** It sleeps a random duration uniformly distributed in `[booking.reservation-delay-min-ms, booking.reservation-delay-max-ms]` (default 500-1000ms) while the lock is held, modeling the latency of a real downstream reservation call. This is what makes the lock's bounded-wait/busy-timeout behavior genuinely exercised under real timing rather than only in synthetic tests — see [🥊 Demonstrating Bounded Concurrency](#-demonstrating-bounded-concurrency). It's injected as a `BookingLatencySimulator` strategy (`RandomBookingLatencySimulator` in production, a no-op in fast/deterministic tests) so `FlightBookingService` stays unaware of *how* the delay is produced. Applies only to `book()`, never to `registerFlight()`.
 
 ### Request → status mapping
 
@@ -197,7 +213,7 @@ The API starts on **http://localhost:8080**.
 | OpenAPI JSON | http://localhost:8080/v3/api-docs     |
 | Swagger UI   | http://localhost:8080/swagger-ui.html |
 
-**Run the tests** (44 tests: unit, web-slice, concurrency, and full-stack e2e):
+**Run the tests** (58 tests: unit, web-slice, concurrency, and full-stack e2e):
 
 ```bash
 ./mvnw test
@@ -214,7 +230,14 @@ java -jar target/flight-booking-0.0.1-SNAPSHOT.jar
 
 ```properties
 # Max time a booking waits for a flight's reservation lock before being rejected as 429.
-booking.lock-timeout-ms=200
+# Tuned to the midpoint of the simulated reservation delay below.
+booking.lock-timeout-ms=750
+
+# Simulated reservation latency applied to every booking attempt (e.g. modeling a downstream
+# inventory/payment call), uniformly distributed in this range. Real production behavior, not a
+# demo toggle — see "The no-overbooking guarantee" above.
+booking.reservation-delay-min-ms=500
+booking.reservation-delay-max-ms=1000
 ```
 
 ---

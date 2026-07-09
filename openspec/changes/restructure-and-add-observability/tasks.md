@@ -61,13 +61,13 @@
 
 ## 8. Documentation updates
 
-- [ ] 8.1 Update README's package layout (LLD section) to reflect the new package names
-- [ ] 8.2 Update README's configuration section with the new delay properties and changed timeout default
-- [ ] 8.3 Update README's HLD diagram to reflect `controller/`, `filter/`, `exception/`, `util/`
-- [ ] 8.4 Note the new mandatory booking latency (500-1000ms) as an explicit behavioral/API change in the README
+- [x] 8.1 Update README's package layout (LLD section) to reflect the new package names
+- [x] 8.2 Update README's configuration section with the new delay properties and changed timeout default
+- [x] 8.3 Update README's HLD diagram to reflect `controller/`, `filter/`, `exception/`, `util/`
+- [x] 8.4 Note the new mandatory booking latency (500-1000ms) as an explicit behavioral/API change in the README
 
 ## 9. Final verification
 
-- [ ] 9.1 Run full test suite (`./mvnw test`) and confirm all tests pass
-- [ ] 9.2 Manually run the demo script against a locally running instance and confirm a genuine mix of 201/429 outcomes is observed
-- [ ] 9.3 Manually inspect JSON log output for a sample request/booking flow, confirming `REQUEST_START`, `BOOKING_ATTEMPT`, `RESERVATION_DELAY_SIMULATED`, `BOOKING_CONFIRMED`/`BOOKING_REJECTED`, `REQUEST_END` all appear with `correlationId` and expected fields
+- [x] 9.1 Run full test suite (`./mvnw test`) and confirm all tests pass
+- [x] 9.2 Manually run the demo script against a locally running instance and confirm a genuine mix of 201/429 outcomes is observed
+- [x] 9.3 Manually inspect JSON log output for a sample request/booking flow, confirming `REQUEST_START`, `BOOKING_ATTEMPT`, `RESERVATION_DELAY_SIMULATED`, `BOOKING_CONFIRMED`/`BOOKING_REJECTED`, `REQUEST_END` all appear with `correlationId` and expected fields
