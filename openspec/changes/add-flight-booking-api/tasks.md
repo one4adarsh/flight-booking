@@ -5,11 +5,11 @@
 
 ## 2. Domain and storage
 
-- [ ] 2.1 Create the `Flight` domain model with `flightNumber`, `capacity`, and mutable `availableSeats`
-- [ ] 2.2 Create the `Booking` domain model with generated `bookingId` (UUID), `flightNumber`, and `passengerName`
-- [ ] 2.3 Implement an in-memory flight repository backed by `ConcurrentHashMap<String, Flight>`
-- [ ] 2.4 Implement an in-memory booking repository backed by `ConcurrentHashMap`
-- [ ] 2.5 Add a flight-number normalization helper (trim + uppercase) used by both registration and booking
+- [x] 2.1 Create the `Flight` domain model with `flightNumber`, `capacity`, and mutable `availableSeats`
+- [x] 2.2 Create the `Booking` domain model with generated `bookingId` (UUID), `flightNumber`, and `passengerName`
+- [x] 2.3 Implement an in-memory flight repository backed by `ConcurrentHashMap<String, Flight>`
+- [x] 2.4 Implement an in-memory booking repository backed by `ConcurrentHashMap`
+- [x] 2.5 Add a flight-number normalization helper (trim + uppercase) used by both registration and booking
 
 ## 3. Domain exceptions
 
