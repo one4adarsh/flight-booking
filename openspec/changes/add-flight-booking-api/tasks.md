@@ -10,9 +10,9 @@
 - [x] 2.3 Implement an in-memory flight repository backed by `ConcurrentHashMap<String, Flight>`
 - [x] 2.4 Implement an in-memory booking repository backed by `ConcurrentHashMap`
 - [x] 2.5 Add a flight-number normalization helper (trim + uppercase) used by both registration and booking
-- [ ] 2.6 Unit-test `Flight.reserveOneSeat()`: decrements while seats remain, returns `false` at zero
-- [ ] 2.7 Unit-test `FlightNumbers.normalize()`: trims and upper-cases, is null-safe
-- [ ] 2.8 Unit-test repositories: `saveIfAbsent` rejects a duplicate key; `findByFlightNumber` returns stored value and empty for unknown
+- [x] 2.6 Unit-test `Flight.reserveOneSeat()`: decrements while seats remain, returns `false` at zero
+- [x] 2.7 Unit-test `FlightNumbers.normalize()`: trims and upper-cases, is null-safe
+- [x] 2.8 Unit-test repositories: `saveIfAbsent` rejects a duplicate key; `findByFlightNumber` returns stored value and empty for unknown
 
 ## 3. Domain exceptions
 
@@ -20,7 +20,7 @@
 - [x] 3.2 Add `FlightNotFoundException` (maps to 404 `FLIGHT_NOT_FOUND`)
 - [x] 3.3 Add `FlightSoldOutException` (maps to 409 `SOLD_OUT`)
 - [x] 3.4 Add `FlightBusyException` (maps to 429 `FLIGHT_BUSY`)
-- [ ] 3.5 Unit-test each exception exposes its stable `code` (via `getCode()` / `CODE` constant) and message
+- [x] 3.5 Unit-test each exception exposes its stable `code` (via `getCode()` / `CODE` constant) and message
 
 ## 4. Service layer
 
