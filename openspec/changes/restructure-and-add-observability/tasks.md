@@ -11,13 +11,13 @@
 
 ## 2. Log event enum and structured JSON logging infrastructure
 
-- [ ] 2.1 Add `logstash-logback-encoder` dependency to `pom.xml`
-- [ ] 2.2 Create `logback-spring.xml` configuring the JSON encoder as the sole appender (applies uniformly, no profile split)
-- [ ] 2.3 Remove the now-superseded `logging.pattern.level` text pattern from `application.properties`
-- [ ] 2.4 Create a `LogEvent` enum (e.g. in a suitable shared package) with values: `REQUEST_START`, `REQUEST_END`, `BOOKING_ATTEMPT`, `BOOKING_CONFIRMED`, `BOOKING_REJECTED`, `RESERVATION_DELAY_SIMULATED`, `FLIGHT_REGISTERED`, `FLIGHT_REGISTRATION_REJECTED`, `VALIDATION_FAILED`, `UNHANDLED_EXCEPTION`
-- [ ] 2.5 Update all existing `log.*` calls in `FlightBookingService` to use `LogEvent` values as the structured `event` field instead of free-text messages
-- [ ] 2.6 Add/update `FlightBookingServiceLoggingTest` to assert the `event` field on emitted log entries matches the expected `LogEvent` value for register/book success and rejection paths
-- [ ] 2.7 Add a test confirming the JSON encoder produces parseable JSON output (e.g. assert a captured log line is valid JSON with expected top-level fields)
+- [x] 2.1 Add `logstash-logback-encoder` dependency to `pom.xml`
+- [x] 2.2 Create `logback-spring.xml` configuring the JSON encoder as the sole appender (applies uniformly, no profile split)
+- [x] 2.3 Remove the now-superseded `logging.pattern.level` text pattern from `application.properties`
+- [x] 2.4 Create a `LogEvent` enum in `util/` with values: `REQUEST_START`, `REQUEST_END`, `BOOKING_ATTEMPT`, `BOOKING_CONFIRMED`, `BOOKING_REJECTED`, `RESERVATION_DELAY_SIMULATED`, `FLIGHT_REGISTERED`, `FLIGHT_REGISTRATION_REJECTED`, `VALIDATION_FAILED`, `UNHANDLED_EXCEPTION`
+- [x] 2.5 Update all existing `log.*` calls in `FlightBookingService` to use `LogEvent` values as the structured `event` field instead of free-text messages
+- [x] 2.6 Add/update `FlightBookingServiceLoggingTest` to assert the `event` field on emitted log entries matches the expected `LogEvent` value for register/book success and rejection paths
+- [x] 2.7 Add a test confirming the JSON encoder produces parseable JSON output (e.g. assert a captured log line is valid JSON with expected top-level fields)
 
 ## 3. Request/response boundary logging
 
