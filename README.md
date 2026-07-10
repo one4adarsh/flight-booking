@@ -71,6 +71,19 @@ This project was built using two AI tooling systems working together: OpenSpec f
 
 ---
 
+## 🪾 Design & Architecture
+
+### Functional
+- [flight-booking](openspec/specs/flight-booking/spec.md)
+- [flight-registration](openspec/specs/flight-registration/spec.md)
+- [api-observability](openspec/specs/api-observability/spec.md)
+
+### Technical
+- add-flight-booking-api - [design](openspec/changes/archive/2026-07-09-add-flight-booking-api/design.md), [proposal](openspec/changes/archive/2026-07-09-add-flight-booking-api/proposal.md), [tasks](openspec/changes/archive/2026-07-09-add-flight-booking-api/tasks.md)
+- restructure-and-add-observability [design](openspec/changes/archive/2026-07-10-restructure-and-add-observability/design.md), [proposal](openspec/changes/archive/2026-07-10-restructure-and-add-observability/proposal.md), [tasks](openspec/changes/archive/2026-07-10-restructure-and-add-observability/tasks.md)
+
+---
+
 ## 🏗️ High-Level Design (HLD)
 
 ```
