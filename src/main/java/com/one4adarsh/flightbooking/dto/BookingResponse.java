@@ -1,4 +1,4 @@
-package com.one4adarsh.flightbooking.web.dto;
+package com.one4adarsh.flightbooking.dto;
 
 import com.one4adarsh.flightbooking.domain.Booking;
 

@@ -1,7 +1,7 @@
-package com.one4adarsh.flightbooking.web;
+package com.one4adarsh.flightbooking.controller;
 
 import com.one4adarsh.flightbooking.service.FlightBookingService;
-import com.one4adarsh.flightbooking.web.dto.FlightRegistrationRequest;
+import com.one4adarsh.flightbooking.dto.FlightRegistrationRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;

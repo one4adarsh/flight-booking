@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Structured JSON logging, applied uniformly across all environments (no profile split).
+  Every MDC entry (e.g. correlationId, flightNumber) and every SLF4J 2 key-value pair
+  (e.g. event=BOOKING_CONFIRMED) is emitted automatically as a top-level JSON field.
+-->
+<configuration>
+    <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder"/>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="JSON_CONSOLE"/>
+    </root>
+</configuration>

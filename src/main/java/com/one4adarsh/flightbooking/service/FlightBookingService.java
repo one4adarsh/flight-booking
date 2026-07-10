@@ -6,9 +6,10 @@ import com.one4adarsh.flightbooking.exception.FlightAlreadyExistsException;
 import com.one4adarsh.flightbooking.exception.FlightBusyException;
 import com.one4adarsh.flightbooking.exception.FlightNotFoundException;
 import com.one4adarsh.flightbooking.exception.FlightSoldOutException;
+import com.one4adarsh.flightbooking.util.LogEvent;
 import com.one4adarsh.flightbooking.repository.BookingRepository;
 import com.one4adarsh.flightbooking.repository.FlightRepository;
-import com.one4adarsh.flightbooking.support.FlightNumbers;
+import com.one4adarsh.flightbooking.util.FlightNumbers;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.TimeUnit;
@@ -36,15 +37,18 @@ public class FlightBookingService {
 
     private final FlightRepository flightRepository;
     private final BookingRepository bookingRepository;
+    private final BookingLatencySimulator bookingLatencySimulator;
     private final ConcurrentMap<String, ReentrantLock> flightLocks = new ConcurrentHashMap<>();
     private final long lockTimeoutMillis;
 
     public FlightBookingService(
             FlightRepository flightRepository,
             BookingRepository bookingRepository,
-            @Value("${booking.lock-timeout-ms:200}") long lockTimeoutMillis) {
+            BookingLatencySimulator bookingLatencySimulator,
+            @Value("${booking.lock-timeout-ms:750}") long lockTimeoutMillis) {
         this.flightRepository = flightRepository;
         this.bookingRepository = bookingRepository;
+        this.bookingLatencySimulator = bookingLatencySimulator;
         this.lockTimeoutMillis = lockTimeoutMillis;
     }
 
@@ -59,10 +63,14 @@ public class FlightBookingService {
         try {
             Flight flight = new Flight(normalized, capacity);
             if (!flightRepository.saveIfAbsent(flight)) {
-                log.warn("Flight registration rejected: flight {} already exists", normalized);
+                log.atWarn()
+                        .addKeyValue("event", LogEvent.FLIGHT_REGISTRATION_REJECTED)
+                        .log("Flight registration rejected: flight {} already exists", normalized);
                 throw new FlightAlreadyExistsException(normalized);
             }
-            log.info("Flight {} registered with capacity {}", normalized, capacity);
+            log.atInfo()
+                    .addKeyValue("event", LogEvent.FLIGHT_REGISTERED)
+                    .log("Flight {} registered with capacity {}", normalized, capacity);
             return flight;
         } finally {
             MDC.remove(FLIGHT_NUMBER);
@@ -80,10 +88,14 @@ public class FlightBookingService {
         String normalized = FlightNumbers.normalize(flightNumber);
         MDC.put(FLIGHT_NUMBER, normalized);
         try {
-            log.info("Booking attempt received for flight {}", normalized);
+            log.atInfo()
+                    .addKeyValue("event", LogEvent.BOOKING_ATTEMPT)
+                    .log("Booking attempt received for flight {}", normalized);
             Flight flight = flightRepository.findByFlightNumber(normalized)
                     .orElseThrow(() -> {
-                        log.warn("Booking rejected: flight {} is not registered", normalized);
+                        log.atWarn()
+                                .addKeyValue("event", LogEvent.BOOKING_REJECTED)
+                                .log("Booking rejected: flight {} is not registered", normalized);
                         return new FlightNotFoundException(normalized);
                     });
 
@@ -92,27 +104,36 @@ public class FlightBookingService {
             try {
                 acquired = lock.tryLock(lockTimeoutMillis, TimeUnit.MILLISECONDS);
                 if (!acquired) {
-                    log.warn(
-                            "Booking rejected: flight {} is busy (lock not acquired within {} ms)",
-                            normalized,
-                            lockTimeoutMillis);
+                    log.atWarn()
+                            .addKeyValue("event", LogEvent.BOOKING_REJECTED)
+                            .log(
+                                    "Booking rejected: flight {} is busy (lock not acquired within {} ms)",
+                                    normalized,
+                                    lockTimeoutMillis);
                     throw new FlightBusyException(normalized);
                 }
+                bookingLatencySimulator.simulate(normalized);
                 if (!flight.reserveOneSeat()) {
-                    log.warn("Booking rejected: flight {} is sold out", normalized);
+                    log.atWarn()
+                            .addKeyValue("event", LogEvent.BOOKING_REJECTED)
+                            .log("Booking rejected: flight {} is sold out", normalized);
                     throw new FlightSoldOutException(normalized);
                 }
                 Booking booking = Booking.create(normalized, passengerName);
                 bookingRepository.save(booking);
-                log.info(
-                        "Booking {} confirmed for flight {}, {} seats remaining",
-                        booking.bookingId(),
-                        normalized,
-                        flight.getAvailableSeats());
+                log.atInfo()
+                        .addKeyValue("event", LogEvent.BOOKING_CONFIRMED)
+                        .log(
+                                "Booking {} confirmed for flight {}, {} seats remaining",
+                                booking.bookingId(),
+                                normalized,
+                                flight.getAvailableSeats());
                 return booking;
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                log.warn("Booking rejected: interrupted while acquiring lock for flight {}", normalized);
+                log.atWarn()
+                        .addKeyValue("event", LogEvent.BOOKING_REJECTED)
+                        .log("Booking rejected: interrupted while acquiring lock for flight {}", normalized);
                 throw new FlightBusyException(normalized);
             } finally {
                 if (acquired) {

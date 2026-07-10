@@ -1,4 +1,4 @@
-package com.one4adarsh.flightbooking.support;
+package com.one4adarsh.flightbooking.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

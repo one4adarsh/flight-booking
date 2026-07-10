@@ -1,4 +1,4 @@
-package com.one4adarsh.flightbooking.web;
+package com.one4adarsh.flightbooking.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

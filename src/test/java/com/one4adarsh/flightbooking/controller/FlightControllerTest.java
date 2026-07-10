@@ -1,4 +1,4 @@
-package com.one4adarsh.flightbooking.web;
+package com.one4adarsh.flightbooking.controller;
 
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
